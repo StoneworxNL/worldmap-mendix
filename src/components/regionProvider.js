@@ -54,7 +54,7 @@ function toRegionGeometry(geometry) {
 
 // Reads one country's regions from a GeoJSON FeatureCollection (or a single Feature). Features that aren't polygons
 // are skipped.
-export function toRegionCollection(geoJson, countryCode, nameProperty) {
+export function toRegionCollection(geoJson, countryCode, nameProperty, shortNameProperty) {
     const features = geoJson?.type === "Feature" ? [geoJson] : geoJson?.features ?? [];
     const regions = features.flatMap((feature, index) => {
         const geometry = toRegionGeometry(feature?.geometry);
@@ -63,8 +63,20 @@ export function toRegionCollection(geoJson, countryCode, nameProperty) {
         }
         const properties = feature.properties ?? {};
         const name = properties[nameProperty || "name"] ?? properties.name ?? "";
+        const shortName = shortNameProperty ? properties[shortNameProperty] : undefined;
         // The position in the file, not feature.id, which files may leave out for some features only: ids must be unique.
-        return [{ id: `${countryCode}-${index}`, countryCode, name: String(name), geometry }];
+        // The library shows the short name where the name doesn't fit (Region name format "auto") or always ("short").
+        return [
+            {
+                id: `${countryCode}-${index}`,
+                countryCode,
+                name: String(name),
+                ...(shortName == null || String(shortName).trim() === ""
+                    ? {}
+                    : { shortName: String(shortName).trim() }),
+                geometry
+            }
+        ];
     });
     return { countryCode, regions };
 }
@@ -73,7 +85,7 @@ export function toRegionCollection(geoJson, countryCode, nameProperty) {
  * A react-svg-worldmap DetailProvider that loads each country's regions from `urlTemplate`, once per country.
  * A 404 means the country has no regions ("unavailable"); other errors are "failed".
  */
-export function createRegionProvider({ urlTemplate, countryCodes, nameProperty }) {
+export function createRegionProvider({ urlTemplate, countryCodes, nameProperty, shortNameProperty }) {
     return {
         supports: countryCode => countryCodes === undefined || countryCodes.has(countryCode.toUpperCase()),
         loadRegions: async countryCode => {
@@ -95,7 +107,7 @@ export function createRegionProvider({ urlTemplate, countryCodes, nameProperty }
                 return createFailedDetailResult(code, `Loading regions for ${code} failed: HTTP ${response.status}.`);
             }
             try {
-                const collection = toRegionCollection(await response.json(), code, nameProperty);
+                const collection = toRegionCollection(await response.json(), code, nameProperty, shortNameProperty);
                 return collection.regions.length > 0
                     ? createReadyDetailResult(collection)
                     : createUnavailableDetailResult(code, `The region data for ${code} has no polygons.`);

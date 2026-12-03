@@ -29,7 +29,22 @@ export function WorldMap({
     pinLatitude,
     pinLongitude,
     pinCaption,
-    pinColor
+    pinColor,
+    showAntarctica,
+    dataList,
+    countryLabelFormat,
+    showWater,
+    waterLabelColor,
+    showRegionLabels,
+    regionShortNameProperty,
+    regionLabelFormat,
+    regionLabelColor,
+    pinItemColor,
+    pinShape,
+    pinTooltip,
+    pinMinSize,
+    pinCaptionMinScale,
+    keepOverlappingPins
 }) {
     return (
         <WorldMapComponent
@@ -61,6 +76,21 @@ export function WorldMap({
             pinLongitude={pinLongitude}
             pinCaption={pinCaption}
             pinColor={pinColor}
+            showAntarctica={showAntarctica}
+            dataList={dataList}
+            countryLabelFormat={countryLabelFormat}
+            showWater={showWater}
+            waterLabelColor={waterLabelColor}
+            showRegionLabels={showRegionLabels}
+            regionShortNameProperty={regionShortNameProperty}
+            regionLabelFormat={regionLabelFormat}
+            regionLabelColor={regionLabelColor}
+            pinItemColor={pinItemColor}
+            pinShape={pinShape}
+            pinTooltip={pinTooltip}
+            pinMinSize={pinMinSize}
+            pinCaptionMinScale={pinCaptionMinScale}
+            keepOverlappingPins={keepOverlappingPins}
         />
     );
 }

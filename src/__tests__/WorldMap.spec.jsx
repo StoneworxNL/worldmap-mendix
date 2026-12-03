@@ -310,7 +310,8 @@ describe("WorldMap", () => {
 
         it("loads and draws regions from the Region data URL and reports their status", async () => {
             giveMapAWidth();
-            // One small square per country, wherever it is: enough to check the overlay.
+            // One large box per country, wherever it is: enough to check the overlay. Since react-svg-worldmap 3 the
+            // map only draws regions that are in view, so the box covers the middle of the map at any zoom.
             const geoJson = url => ({
                 type: "FeatureCollection",
                 features: [
@@ -320,11 +321,11 @@ describe("WorldMap", () => {
                             type: "Polygon",
                             coordinates: [
                                 [
-                                    [0, 0],
-                                    [1, 0],
-                                    [1, 1],
-                                    [0, 1],
-                                    [0, 0]
+                                    [-60, -30],
+                                    [60, -30],
+                                    [60, 60],
+                                    [-60, 60],
+                                    [-60, -30]
                                 ]
                             ]
                         }

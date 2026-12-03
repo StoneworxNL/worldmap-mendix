@@ -1,7 +1,7 @@
 {
   "name": "worldmap",
   "widgetName": "WorldMap",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "World Map SVG Mendix Pluggable Widget based on https://yanivam.github.io/react-svg-worldmap",
   "copyright": "2025-2026 Stoneworx",
   "author": "Stoneworx",
@@ -32,7 +32,7 @@
   "dependencies": {
     "classnames": "^2.5.1",
     "d3-geo": "^2.0.2",
-    "react-svg-worldmap": "~2.7.0"
+    "react-svg-worldmap": "~3.0.0"
   },
   "resolutions": {
     "react": "19.0.0",

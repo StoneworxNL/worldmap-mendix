@@ -64,11 +64,31 @@
                 <caption>Theme</caption>
                 <description>
                     Atlas: blue water, slate borders and light land for countries without data, with borders that stay
-                    one pixel wide when zoomed in.
+                    one pixel wide when zoomed in. Atlas light: pale blue water inside the globe's outline, white land,
+                    soft gray borders, dotted region borders and a sans-serif font for the names on the map.
                 </description>
                 <enumerationValues>
                     <enumerationValue key="default">Default</enumerationValue>
                     <enumerationValue key="atlas">Atlas</enumerationValue>
+                    <enumerationValue key="atlasLight">Atlas light</enumerationValue>
+                </enumerationValues>
+            </property>
+            <property key="showAntarctica" type="boolean" defaultValue="false">
+                <caption>Antarctica</caption>
+                <description>
+                    Draw Antarctica, as land without data (no tooltip, no click). This makes the map taller.
+                </description>
+            </property>
+            <property key="dataList" type="enumeration" defaultValue="hidden">
+                <caption>Data list</caption>
+                <description>
+                    Also list every country with data, with its tooltip text, below the map, for screen readers and
+                    keyboard users, who can't point at the countries. Hidden: only screen readers read it.
+                </description>
+                <enumerationValues>
+                    <enumerationValue key="none">None</enumerationValue>
+                    <enumerationValue key="hidden">Hidden</enumerationValue>
+                    <enumerationValue key="visible">Visible</enumerationValue>
                 </enumerationValues>
             </property>
 
@@ -111,11 +131,37 @@
                     Color of the country names (e.g. "#222222"). Leave empty for the default dark gray.
                 </description>
             </property>
+            <property key="countryLabelFormat" type="enumeration" defaultValue="long">
+                <caption>Country name format</caption>
+                <description>
+                    Long: the name (United States). Short: the UN three-letter code (USA). Auto: the name where it fits,
+                    the code otherwise, so small countries get a label sooner.
+                </description>
+                <enumerationValues>
+                    <enumerationValue key="long">Long</enumerationValue>
+                    <enumerationValue key="short">Short</enumerationValue>
+                    <enumerationValue key="auto">Auto</enumerationValue>
+                </enumerationValues>
+            </property>
+            <property key="showWater" type="boolean" defaultValue="false">
+                <caption>Oceans, seas and lakes</caption>
+                <description>
+                    Show the names of oceans and seas, and draw and name the 100 largest lakes. The data is downloaded
+                    once (about 350 kB, less when the server compresses it), when the map first needs it.
+                </description>
+            </property>
+            <property key="waterLabelColor" type="string" required="false">
+                <caption>Water name color</caption>
+                <description>
+                    Color of the ocean, sea and lake names (e.g. "#2f6f8f"). Leave empty for the theme's color.
+                </description>
+            </property>
             <property key="detailedBorders" type="boolean" defaultValue="true">
                 <caption>Detailed borders</caption>
                 <description>
-                    Draw sharper country borders and coastlines when zoomed in. They are downloaded once (about 2.4 MB,
-                    less when the server compresses it), as soon as a user points at the map.
+                    Draw sharper country borders and coastlines when zoomed in: the whole world (about 1.1 MB, less when
+                    the server compresses it, downloaded once, as soon as a user points at the map), and from zoom 16 the
+                    countries in view at full detail (downloaded per country).
                 </description>
             </property>
             <property key="detailedBordersMinScale" type="integer" defaultValue="2">
@@ -162,6 +208,33 @@
                 <description>
                     The GeoJSON feature property that holds the region's name, e.g. "name" or "shapeName".
                 </description>
+            </property>
+            <property key="showRegionLabels" type="boolean" defaultValue="false">
+                <caption>Region names</caption>
+                <description>Show the names of the regions they fit inside, below the country names.</description>
+            </property>
+            <property key="regionShortNameProperty" type="string" required="false">
+                <caption>Region short name property</caption>
+                <description>
+                    The GeoJSON feature property that holds a short name for the region (e.g. "postal" for "MA"), shown
+                    when the full name doesn't fit. Leave empty if the data has none.
+                </description>
+            </property>
+            <property key="regionLabelFormat" type="enumeration" defaultValue="auto">
+                <caption>Region name format</caption>
+                <description>
+                    Long: the name (Massachusetts). Short: the short name (MA). Auto: the name where it fits, the short
+                    name otherwise.
+                </description>
+                <enumerationValues>
+                    <enumerationValue key="auto">Auto</enumerationValue>
+                    <enumerationValue key="long">Long</enumerationValue>
+                    <enumerationValue key="short">Short</enumerationValue>
+                </enumerationValues>
+            </property>
+            <property key="regionLabelColor" type="string" required="false">
+                <caption>Region name color</caption>
+                <description>Color of the region names (e.g. "#555555"). Leave empty for the default.</description>
             </property>
             <property key="onRegionStatusChange" type="action" required="false">
                 <caption>On region status change</caption>
@@ -211,6 +284,49 @@
             <property key="pinColor" type="string" required="false">
                 <caption>Pin color</caption>
                 <description>Fill color of the pins (e.g. "#b91c1c"). Leave empty for the default red.</description>
+            </property>
+            <property key="pinItemColor" type="expression" dataSource="pinList" required="false">
+                <caption>Color per pin</caption>
+                <description>
+                    Fill color of each pin (e.g. "#1d4ed8"), overriding Pin color. Empty: Pin color.
+                </description>
+                <returnType type="String" />
+            </property>
+            <property key="pinShape" type="expression" dataSource="pinList" required="false">
+                <caption>Shape</caption>
+                <description>
+                    Shape of each pin's marker: 'pin' (round), 'square' or 'diamond', e.g. getKey($currentObject/Kind)
+                    for an enumeration with those keys. Different shapes tell pins apart for users who can't tell the
+                    colors apart. Empty or another value: round.
+                </description>
+                <returnType type="String" />
+            </property>
+            <property key="pinTooltip" type="textTemplate" dataSource="pinList" required="false">
+                <caption>Tooltip</caption>
+                <description>
+                    Text shown when users point at a pin or reach it with the Tab key. Pins with a tooltip get a larger
+                    target and are read out by screen readers. Empty: no tooltip, and the pin ignores the pointer.
+                </description>
+            </property>
+            <property key="pinMinSize" type="integer" defaultValue="100">
+                <caption>Pin size zoomed out (%)</caption>
+                <description>
+                    Size of the pins at zoom level 1, as a percentage of their full size, from 10 to 100. They grow to
+                    full size at the maximum zoom. Needs zoom and pan.
+                </description>
+            </property>
+            <property key="pinCaptionMinScale" type="integer" defaultValue="1">
+                <caption>Captions from zoom</caption>
+                <description>
+                    The zoom level from which pin captions are shown, at most the maximum zoom. Needs zoom and pan.
+                </description>
+            </property>
+            <property key="keepOverlappingPins" type="boolean" defaultValue="false">
+                <caption>Keep overlapping pins</caption>
+                <description>
+                    When pins overlap, keep every pin and hide only the captions that would overlap. Otherwise the pin
+                    that comes later in the list is hidden. Needs zoom and pan.
+                </description>
             </property>
         </propertyGroup>
     </properties>

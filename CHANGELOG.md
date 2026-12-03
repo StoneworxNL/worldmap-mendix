@@ -2,6 +2,46 @@
 
 All notable changes to the World Map widget are documented in this file.
 
+## [2.4.0] - 2026-12-03
+
+### Upgrading from 2.3.x
+
+-   Existing World Map widgets show "widget definition has changed": right-click the widget and choose Update widget, or
+    use App → Update all widgets. The new settings start off, so existing maps look the same, with one exception: the
+    new Data list (General tab) is on, hidden, so screen readers can read the countries with data. Set it to None to
+    leave it out.
+-   Requires Mendix 11.12.5 or later, as before. Building the widget needs Node 22, version 22.18 or later.
+
+### Added
+
+-   Theme: **Atlas light**, with pale blue water inside the globe's outline, white land, soft gray borders, dotted region
+    borders and a sans-serif font for the names on the map.
+-   **Antarctica** (General tab, off by default): draws Antarctica as land without data.
+-   **Data list** (General tab, Hidden by default): every country with data and its tooltip text, as a list for screen
+    readers and keyboard users, hidden or visible.
+-   **Country name format** (Zoom tab): Long (the default), Short (the UN three-letter code) or Auto.
+-   **Oceans, seas and lakes** (Zoom tab, off by default): names oceans and seas, and draws and names the 100 largest
+    lakes, with a configurable color. The data is a separate 350 kB file, downloaded only when needed.
+-   **Region names** (Regions tab, off by default): names regions where they fit, in full or short (Region short name
+    property, e.g. `postal`), with a configurable color.
+-   Pins (Pins tab): **Color per pin** and **Shape** (round, square or diamond) expressions, a **Tooltip** per pin
+    (shown on hover and keyboard focus, read by screen readers), and, with zoom, **Pin size zoomed out**, **Captions
+    from zoom** and **Keep overlapping pins**.
+-   Accessibility from the library: pins with a tooltip are in the Tab order, Escape closes an open tooltip before it
+    resets the zoom, countries out of view leave the Tab order, and zoom announcements include the zoom level.
+
+### Changed
+
+-   Updated react-svg-worldmap to 3.0.0 (pinned to 3.0.x). Its one visible change, drawing Antarctica by default, is off
+    in the widget (see Antarctica above), so existing maps look the same. Atlas keeps its 2.3 look.
+-   Detailed borders now come in two levels: the whole world, simplified (about 1.1 MB instead of 2.4 MB, still
+    downloaded when the pointer is first over a zoomable map), and from zoom 16 the countries in view at full detail,
+    one file per country. The files moved to `assets/map-<library version>/` in the widget package, which grows from
+    about 0.7 MB to about 2.9 MB; users only download what they zoom into.
+-   Kept on their current versions on purpose: @mendix/pluggable-widgets-tools 11.15 (11.16 moves to another React
+    version, and must match the Mendix version the widget targets), d3-geo 2 (the version react-svg-worldmap uses, so
+    it's bundled once) and license-checker-rseidelsohn 4 (5 needs Node 24).
+
 ## [2.3.0] - 2026-11-09
 
 ### Upgrading from 2.2.x

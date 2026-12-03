@@ -67,8 +67,95 @@ describe("WorldMap props", () => {
         renderMap({ theme: "atlas" });
         expect(lastProps().theme).toBe("atlas");
 
+        renderMap({ theme: "atlasLight" });
+        expect(lastProps().theme).toBe("atlasLight");
+
         renderMap({ theme: "default" });
         expect(lastProps().theme).toBeUndefined();
+    });
+
+    it("leaves Antarctica out unless Antarctica is on, as before react-svg-worldmap 3", () => {
+        renderMap();
+        expect(lastProps().showAntarctica).toBe(false);
+
+        renderMap({ showAntarctica: true });
+        expect(lastProps().showAntarctica).toBe(true);
+    });
+
+    it("maps Data list to the library's dataList", () => {
+        for (const [dataList, expected] of [
+            ["none", false],
+            ["hidden", true],
+            ["visible", "visible"],
+            [undefined, false]
+        ]) {
+            renderMap({ dataList });
+            expect(lastProps().dataList).toBe(expected);
+        }
+    });
+
+    it("passes the label, water and pin zoom options, with defaults for empty or unknown values", () => {
+        renderMap({
+            countryLabelFormat: "auto",
+            showWater: true,
+            waterLabelColor: "#123456",
+            regionsEnabled: true,
+            regionUrl: "regions/{code}.json",
+            showRegionLabels: true,
+            regionLabelFormat: "short",
+            regionLabelColor: "#654321",
+            pinMinSize: 30,
+            pinCaptionMinScale: 4,
+            keepOverlappingPins: true
+        });
+        expect(lastProps().zoom).toMatchObject({
+            countryLabelFormat: "auto",
+            showWater: true,
+            showRegionLabels: true,
+            regionLabelFormat: "short",
+            pinMinSize: 0.3,
+            pinCaptionMinScale: 4,
+            keepOverlappingPins: true
+        });
+        expect(lastProps()).toMatchObject({ waterLabelColor: "#123456", regionLabelColor: "#654321" });
+
+        // Region names need regions; sizes and zoom levels are clamped.
+        renderMap({ countryLabelFormat: "bogus", showRegionLabels: true, pinMinSize: 0, pinCaptionMinScale: 99 });
+        expect(lastProps().zoom).toMatchObject({
+            countryLabelFormat: "long",
+            showWater: false,
+            showRegionLabels: false,
+            regionLabelFormat: "auto",
+            pinMinSize: 0.1,
+            pinCaptionMinScale: 8,
+            keepOverlappingPins: false
+        });
+        expect(lastProps().waterLabelColor).toBeUndefined();
+    });
+
+    it("gives each pin its own color, shape and tooltip when set", () => {
+        const expression = valuesById => ({ get: ({ id }) => ({ value: valuesById[id] }) });
+        renderMap({
+            pinList: listValue([item("a"), item("b")]),
+            pinLatitude: listAttribute({ a: big(52.37), b: big(-23.55) }),
+            pinLongitude: listAttribute({ a: big(4.9), b: big(-46.63) }),
+            pinCaption: expression({ a: "Amsterdam", b: "São Paulo" }),
+            pinItemColor: expression({ a: "#1d4ed8", b: " " }),
+            pinShape: expression({ a: "Square", b: "star" }),
+            pinTooltip: expression({ a: "Head office", b: undefined })
+        });
+
+        expect(lastProps().pins).toEqual([
+            {
+                id: "a",
+                coordinates: [4.9, 52.37],
+                caption: "Amsterdam",
+                color: "#1d4ed8",
+                shape: "square",
+                tooltip: "Head office"
+            },
+            { id: "b", coordinates: [-46.63, -23.55], caption: "São Paulo" }
+        ]);
     });
 
     it("turns on regions only with zoom, Regions and a Region data URL", () => {
