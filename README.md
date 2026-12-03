@@ -20,11 +20,14 @@ countries on a world map.
 -   A responsive size that fills its container, or fixed widths from 240px to 1200px.
 -   An On Click action that receives the clicked country's ISO code.
 -   Optional zoom and pan, with zoom buttons and country names that appear as you zoom in.
--   Optional pins: markers with a caption at a latitude and longitude, e.g. offices or cities.
--   An optional Atlas theme: blue water, slate borders and light land.
+-   Optional pins: markers with a caption at a latitude and longitude, e.g. offices or cities, each with its own color,
+    shape and tooltip if you like, and pins that grow as users zoom in.
+-   Optional Atlas themes: Atlas (blue water, slate borders and light land) and Atlas light (pale blue water, white land).
 -   Sharper (Natural Earth 10m) country borders when zoomed in, downloaded only when a user zooms in that far.
+-   Optional names of oceans, seas and the largest lakes, and optional Antarctica.
 -   Optional regions: states, provinces or other regions of the countries in view, from your own GeoJSON files, drawn as
-    dashed lines when zoomed in, with an action that reports their loading status.
+    dashed lines when zoomed in, optionally with their names, and with an action that reports their loading status.
+-   Accessible: keyboard zoom and pan, and a list of the countries with data for screen readers.
 -   Works anywhere on a page; no data view needed. The widget's Class and Style properties apply to the map.
 -   A design-mode preview in Studio Pro.
 
@@ -57,16 +60,26 @@ Mendix 11.12.5 or later. The widget is built with the Mendix 11.15 widget tools 
 | Value suffix        | Optional, translatable text shown after the value in the tooltip, e.g. "people". Empty by default.                                                                                                                              |
 | Size                | Responsive (Auto), the default: the full width of the container, with a height of 3/4 of the width. Or a fixed width: sm (240px), md (336px), lg (480px), xl (640px) or xxl (1200px), which shrinks to fit a smaller container. |
 | Color               | Color of highlighted countries, e.g. "red" or "#0f828c". If left empty, the map uses light gray (`#dddddd`).                                                                                                                    |
+| Theme               | Default; Atlas (blue water, slate borders, light land); or Atlas light (pale blue water inside the globe's outline, white land, soft gray borders, dotted region borders and a sans-serif font for names on the map).            |
+| Antarctica          | Draws Antarctica as land without data (no tooltip, no click). Off by default; the map is then taller.                                                                                                                           |
+| Data list           | Lists every country with data, with its tooltip text, below the map, for screen readers and keyboard users. Hidden (the default) is read by screen readers only; Visible shows it; None leaves it out.                         |
 | On Click            | Optional action to run when a country is clicked. The clicked country's ISO code is available to it as the `$clickedIsoCode` variable.                                                                                          |
 | Zoom and pan        | Zoom tab. Off by default. Lets users zoom and pan the map; see "Zoom and pins" below.                                                                                                                                           |
 | Maximum zoom        | Zoom tab. How far users can zoom in, as a multiple of the whole map. Default 8, from 2 to 20.                                                                                                                                   |
 | Zoom buttons        | Zoom tab. Shows the zoom in, zoom out and reset buttons in the map's bottom-right corner. On by default.                                                                                                                        |
 | Country names       | Zoom tab. Shows the names of countries they fit inside; more appear as users zoom in. On by default.                                                                                                                            |
 | Country name color  | Zoom tab. Color of the country names. If left empty, dark gray (`#222222`).                                                                                                                                                     |
+| Country name format | Zoom tab. Long (United States, the default), Short (the UN three-letter code, USA) or Auto (the name where it fits, the code otherwise).                                                                                        |
+| Oceans, seas and lakes | Zoom tab. Off by default. Names the oceans and seas, and draws and names the 100 largest lakes, as users zoom in; see "Oceans, seas and lakes" below. With **Water name color**.                                            |
+| Region names        | Regions tab. Off by default. Names the regions they fit inside, with **Region name format** (Auto, Long or Short), **Region short name property** and **Region name color**; see "Regions" below.                            |
 | Pins                | Pins tab. Optional data source with one object per pin.                                                                                                                                                                         |
 | Latitude, Longitude | Pins tab. Decimal, Integer or Long attributes with the pin's position in degrees: latitude from -90 to 90, longitude from -180 to 180. Pins without a valid position are skipped.                                               |
 | Caption             | Pins tab. Text shown next to the pin, e.g. the city name. It can include attribute values.                                                                                                                                      |
 | Pin color           | Pins tab. Fill color of the pins. If left empty, red (`#b91c1c`).                                                                                                                                                               |
+| Color per pin       | Pins tab. Optional expression with each pin's fill color, e.g. `if $currentObject/Kind = MyModule.Kind.Office then '#1d4ed8' else ''`. Empty: Pin color.                                                                      |
+| Shape               | Pins tab. Optional expression with each pin's shape: `'pin'` (round, the default), `'square'` or `'diamond'`, e.g. `getKey($currentObject/Kind)`.                                                                             |
+| Tooltip             | Pins tab. Optional text shown when users point at a pin or reach it with the Tab key. It can include attribute values.                                                                                                         |
+| Pin size zoomed out (%), Captions from zoom, Keep overlapping pins | Pins tab, with zoom. How big pins are when zoomed out (default 100%), from which zoom level captions show (default 1), and whether overlapping pins stay with only their captions hidden. |
 | Class, Style        | The Common tab's Class and Style properties are applied to the map's root element.                                                                                                                                              |
 
 ### Tooltips and data
@@ -92,11 +105,15 @@ countries they fit inside. Clicking a country still runs the On Click action. A 
 box, so tooltips near its edges can be cut off.
 
 **Pins** are drawn with or without zoom. Each pin needs a latitude and a longitude; the caption is optional. Pins don't
-respond to clicks.
+respond to clicks. **Color per pin** and **Shape** tell kinds of pins apart; use shapes as well as colors, so users who
+can't tell the colors apart can still tell the pins apart. A pin with a **Tooltip** shows it on hover and on keyboard
+focus, gets a 24 px target and is in the Tab order; pins without one ignore the pointer.
 
 When two pins overlap, counting their captions, only the one that comes first in the Pins data source is drawn, so sort
-the data source by importance. Zooming in makes room for the others. **With zoom off, overlapping pins stay hidden, and
-long captions hide more pins**: Studio Pro shows a warning for pins without zoom. Keep the Pins data source to a few
+the data source by importance. Zooming in makes room for the others. With zoom, **Keep overlapping pins** keeps every
+pin and hides only the captions that would overlap, **Pin size zoomed out** starts pins smaller (e.g. 30%) so they
+overlap less, and **Captions from zoom** shows captions only from a zoom level. **With zoom off, overlapping pins stay
+hidden, and long captions hide more pins**: Studio Pro shows a warning for pins without zoom. Keep the Pins data source to a few
 hundred objects at most (for example with an XPath constraint): every pin is checked against the others each time the
 map zooms.
 
@@ -105,14 +122,26 @@ On a map without zoom, pin captions near the edge of the map can extend beyond i
 ### Detailed borders
 
 With zoom on, the map switches to detailed (Natural Earth 1:10m) country borders and coastlines from zoom level 2
-(**Detailed borders from zoom**). The widget ships them as a separate file, `assets/countries-detailed-<version>.json`
-(about 2.4 MB, much less when the server compresses it), next to its JavaScript. It is downloaded once, the first time
-the pointer is over a zoomable map, and not at all for maps without zoom. Turn **Detailed borders** off to never
-download it.
+(**Detailed borders from zoom**). The widget ships them as separate files in `assets/map-<library version>/`, next to
+its JavaScript:
 
-The file's address is built from Mendix's `mx.remoteUrl` and the widget's `dist` folder. This has been checked on a
+-   `countries-detailed.json`, the whole world, simplified (about 1.1 MB, about 230 kB when the server compresses it). It
+    is downloaded once, the first time the pointer is over a zoomable map, and not at all for maps without zoom.
+-   `countries-fine/<code>.json`, one file per country at full detail, downloaded only for the countries in view from
+    zoom level 16 (so only with a Maximum zoom of 16 or more).
+
+Turn **Detailed borders** off to never download them.
+
+The files' address is built from Mendix's `mx.remoteUrl` and the widget's `dist` folder. This has been checked on a
 local Studio Pro run only: check it once on your deployed environment (for example Mendix Cloud, or on premises behind
 IIS or nginx with a context path), and make sure the server sends `.json` files compressed.
+
+### Oceans, seas and lakes
+
+With **Oceans, seas and lakes** on (Zoom tab), the map names the oceans and seas and draws and names the 100 largest
+lakes (Natural Earth, public domain, names as the UN uses them in English). More names appear as users zoom in. The data
+is a separate file, `assets/map-<library version>/water.json` (about 350 kB, about 95 kB compressed), downloaded once
+when the map first needs it. The names show best with the Atlas themes, whose water is blue.
 
 ### Regions
 
@@ -130,6 +159,11 @@ files from your app's `theme/web/regions` folder (`theme/web/regions/PT.json`, a
 order. **Countries with regions** (e.g. `US, CA, BR`) limits the requests to the countries you have files for; when it's
 empty, every country in view is requested once, and a 404 counts as "no regions". **Region name property** is the
 feature property with the region's name (default `name`).
+
+**Region names** labels the regions they fit inside, below the country names. **Region name format** Auto (the default)
+shows the name where it fits and the short name otherwise; Long always the name; Short always the short name. The short
+name comes from **Region short name property**, e.g. `postal` in Natural Earth's files (`MA` for Massachusetts); without
+it, regions only get their full name.
 
 An address on another site works too, but every end user's browser then requests the files from that site: it gets
 their IP addresses (a privacy and GDPR concern), the app's Content Security Policy must allow it in `connect-src` (Mendix
@@ -152,8 +186,8 @@ every status. Regions don't respond to clicks or show tooltips.
 
 ### Language
 
-Country names, the zoom buttons' screen-reader labels and the zoom status announcements come from react-svg-worldmap and
-are in English only, also in apps in other languages.
+Country names, ocean, sea and lake names, the zoom buttons' screen-reader labels and the zoom status announcements come
+from react-svg-worldmap and are in English only, also in apps in other languages.
 
 ## On Click Action
 

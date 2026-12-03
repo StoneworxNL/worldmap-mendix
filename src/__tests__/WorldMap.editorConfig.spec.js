@@ -29,6 +29,25 @@ describe("check", () => {
         expect(messagesFor({ zoomEnabled: false }, "pinList")).toEqual([]);
     });
 
+    it("warns about pin sizes and caption zoom levels out of range", () => {
+        const pins = { pinList: {}, pinLatitude: "Lat", pinLongitude: "Lon", zoomEnabled: true, zoomMaxScale: 8 };
+
+        expect(messagesFor({ ...pins, pinMinSize: 5 }, "pinMinSize")).toHaveLength(1);
+        expect(messagesFor({ ...pins, pinMinSize: 30 }, "pinMinSize")).toEqual([]);
+        expect(messagesFor({ ...pins, pinCaptionMinScale: 9 }, "pinCaptionMinScale")).toHaveLength(1);
+        expect(messagesFor({ ...pins, pinCaptionMinScale: 8 }, "pinCaptionMinScale")).toEqual([]);
+        expect(messagesFor({ ...pins, zoomEnabled: false, pinMinSize: 5 }, "pinMinSize")).toEqual([]);
+    });
+
+    it("warns when region names are short but there's no short name property", () => {
+        const regions = { regionsEnabled: true, zoomEnabled: true, regionUrl: "regions/{code}.json" };
+        const labels = { ...regions, showRegionLabels: true, regionLabelFormat: "short" };
+
+        expect(messagesFor(labels, "regionShortNameProperty")).toHaveLength(1);
+        expect(messagesFor({ ...labels, regionShortNameProperty: "postal" }, "regionShortNameProperty")).toEqual([]);
+        expect(messagesFor({ ...labels, regionLabelFormat: "auto" }, "regionShortNameProperty")).toEqual([]);
+    });
+
     it("asks for the latitude and longitude attributes when there are pins", () => {
         const problems = check({ pinList: {}, zoomEnabled: true, zoomMaxScale: 8 });
 

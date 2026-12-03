@@ -19,6 +19,14 @@ const MAX_ZOOM = 20;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+// Enumeration values Studio Pro offers, mapped to the library's; anything else falls back to the library's default.
+const themes = new Set(["atlas", "atlasLight"]);
+const labelFormats = new Set(["auto", "long", "short"]);
+const pinShapes = new Set(["pin", "square", "diamond"]);
+const dataLists = { hidden: true, visible: "visible" };
+
+const textOrUndefined = value => (isEmpty(value) ? undefined : String(value).trim());
+
 export function WorldMapComponent({
     className,
     style,
@@ -47,7 +55,22 @@ export function WorldMapComponent({
     pinLatitude,
     pinLongitude,
     pinCaption,
-    pinColor
+    pinColor,
+    showAntarctica,
+    dataList,
+    countryLabelFormat,
+    showWater,
+    waterLabelColor,
+    showRegionLabels,
+    regionShortNameProperty,
+    regionLabelFormat,
+    regionLabelColor,
+    pinItemColor,
+    pinShape,
+    pinTooltip,
+    pinMinSize,
+    pinCaptionMinScale,
+    keepOverlappingPins
 }) {
     // Mendix's own number formatter (user's locale), with thousands separators, which Mendix leaves off by default.
     const numberFormatter = useMemo(() => {
@@ -87,18 +110,34 @@ export function WorldMapComponent({
             maxScale,
             showControls: zoomShowControls !== false,
             showCountryLabels: showCountryLabels !== false,
+            countryLabelFormat: labelFormats.has(countryLabelFormat) ? countryLabelFormat : "long",
+            showWater: showWater === true,
             detailedGeometry: detailedBorders !== false,
             detailedGeometryMinScale: clamp(detailedBordersMinScale ?? 2, 1, maxScale),
-            regionDetailMinScale: clamp(regionMinScale ?? 4, 1, maxScale)
+            regionDetailMinScale: clamp(regionMinScale ?? 4, 1, maxScale),
+            showRegionLabels: regionsEnabled === true && showRegionLabels === true,
+            regionLabelFormat: labelFormats.has(regionLabelFormat) ? regionLabelFormat : "auto",
+            // Studio Pro asks for a percentage (10-100); the library for a share (0.1-1).
+            pinMinSize: clamp(pinMinSize ?? 100, 10, 100) / 100,
+            pinCaptionMinScale: clamp(pinCaptionMinScale ?? 1, 1, maxScale),
+            keepOverlappingPins: keepOverlappingPins === true
         };
     }, [
         zoomEnabled,
         zoomMaxScale,
         zoomShowControls,
         showCountryLabels,
+        countryLabelFormat,
+        showWater,
         detailedBorders,
         detailedBordersMinScale,
-        regionMinScale
+        regionMinScale,
+        regionsEnabled,
+        showRegionLabels,
+        regionLabelFormat,
+        pinMinSize,
+        pinCaptionMinScale,
+        keepOverlappingPins
     ]);
 
     // Regions need zoom and a URL. The provider is rebuilt only when its settings change: a new provider makes the map
@@ -109,10 +148,11 @@ export function WorldMapComponent({
                 ? createRegionProvider({
                       urlTemplate: regionUrl,
                       countryCodes: parseCountryCodes(regionCountries),
-                      nameProperty: regionNameProperty?.trim()
+                      nameProperty: regionNameProperty?.trim(),
+                      shortNameProperty: regionShortNameProperty?.trim() || undefined
                   })
                 : undefined,
-        [zoomEnabled, regionsEnabled, regionUrl, regionCountries, regionNameProperty]
+        [zoomEnabled, regionsEnabled, regionUrl, regionCountries, regionNameProperty, regionShortNameProperty]
     );
 
     // The library reports several statuses at once (e.g. "loading" for every country in view, from inside its own
@@ -159,7 +199,8 @@ export function WorldMapComponent({
     }, [zoom]);
 
     // Pins without a latitude or longitude are skipped. The library skips coordinates out of range itself and, when
-    // pins overlap, keeps the one that comes first in the list.
+    // pins overlap, keeps the one that comes first in the list. Color, shape and tooltip are only set when given, so
+    // the library's defaults (Pin color, round, no tooltip) apply otherwise.
     const pins = useMemo(() => {
         if (!pinList?.items || !pinLatitude || !pinLongitude) {
             return undefined;
@@ -170,9 +211,22 @@ export function WorldMapComponent({
             if (typeof latitude !== "number" || typeof longitude !== "number") {
                 return [];
             }
-            return [{ id: item.id, coordinates: [longitude, latitude], caption: pinCaption?.get(item).value ?? "" }];
+            const pin = { id: item.id, coordinates: [longitude, latitude], caption: pinCaption?.get(item).value ?? "" };
+            const itemColor = textOrUndefined(pinItemColor?.get(item).value);
+            const shape = textOrUndefined(pinShape?.get(item).value)?.toLowerCase();
+            const tooltip = textOrUndefined(pinTooltip?.get(item).value);
+            if (itemColor) {
+                pin.color = itemColor;
+            }
+            if (pinShapes.has(shape)) {
+                pin.shape = shape;
+            }
+            if (tooltip) {
+                pin.tooltip = tooltip;
+            }
+            return [pin];
         });
-    }, [pinList, pinLatitude, pinLongitude, pinCaption]);
+    }, [pinList, pinLatitude, pinLongitude, pinCaption, pinItemColor, pinShape, pinTooltip]);
 
     const tooltipText = useCallback(
         ({ countryCode, countryName, countryValue: value, prefix, suffix }) =>
@@ -202,7 +256,9 @@ export function WorldMapComponent({
         >
             <WorldMap
                 color={color || undefined}
-                theme={theme === "atlas" ? "atlas" : undefined}
+                theme={themes.has(theme) ? theme : undefined}
+                showAntarctica={showAntarctica === true}
+                dataList={dataLists[dataList] ?? false}
                 valueSuffix={valueSuffix}
                 size={sizeEnum}
                 data={countries}
@@ -210,6 +266,8 @@ export function WorldMapComponent({
                 tooltipTextFunction={tooltipText}
                 zoom={zoom}
                 labelColor={labelColor || undefined}
+                waterLabelColor={waterLabelColor || undefined}
+                regionLabelColor={regionLabelColor || undefined}
                 detailLevel={regionProvider ? "regions" : undefined}
                 detailProvider={regionProvider}
                 onDetailStatusChange={regionProvider && onRegionStatusChange ? regionStatusChange : undefined}

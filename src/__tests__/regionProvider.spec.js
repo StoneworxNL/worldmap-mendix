@@ -152,6 +152,24 @@ describe("toRegionCollection", () => {
             { id: "NL-2", name: "Fallback", countryCode: "NL" }
         ]);
     });
+
+    it("adds a short name from the configured property, when the feature has one", () => {
+        const collection = toRegionCollection(
+            featureCollection([
+                {
+                    properties: { name: "Massachusetts", postal: "MA" },
+                    geometry: { type: "Polygon", coordinates: [square] }
+                },
+                { properties: { name: "Nowhere", postal: " " }, geometry: { type: "Polygon", coordinates: [square] } }
+            ]),
+            "US",
+            "name",
+            "postal"
+        );
+
+        expect(collection.regions[0]).toMatchObject({ name: "Massachusetts", shortName: "MA" });
+        expect(collection.regions[1]).not.toHaveProperty("shortName");
+    });
 });
 
 describe("createRegionProvider", () => {
