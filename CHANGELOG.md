@@ -32,8 +32,10 @@ All notable changes to the World Map widget are documented in this file.
 
 ### Changed
 
--   Updated react-svg-worldmap to 3.0.0 (pinned to 3.0.x). Its one visible change, drawing Antarctica by default, is off
-    in the widget (see Antarctica above), so existing maps look the same. Atlas keeps its 2.3 look.
+-   Updated react-svg-worldmap to 3.0.2 (pinned to 3.0.x). Its one visible change, drawing Antarctica by default, is off
+    in the widget (see Antarctica above), so existing maps look the same. Atlas keeps its 2.3 look. The new `preset` and
+    `styleMode` options of 3.0.1 and 3.0.2 are not used: the widget sets its own options, and it renders in the browser,
+    where styles set by React already work under a strict Content Security Policy.
 -   Detailed borders now come in two levels: the whole world, simplified (about 1.1 MB instead of 2.4 MB, still
     downloaded when the pointer is first over a zoomable map), and from zoom 16 the countries in view at full detail,
     one file per country. The files moved to `assets/map-<library version>/` in the widget package, which grows from
