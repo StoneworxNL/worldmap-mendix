@@ -32,7 +32,7 @@
   "dependencies": {
     "classnames": "^2.5.1",
     "d3-geo": "^2.0.2",
-    "react-svg-worldmap": "~3.0.0"
+    "react-svg-worldmap": "~3.0.2"
   },
   "resolutions": {
     "react": "19.0.0",
