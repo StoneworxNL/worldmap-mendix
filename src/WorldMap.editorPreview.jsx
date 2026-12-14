@@ -32,15 +32,20 @@ export function preview({
     zoomShowControls,
     showCountryLabels,
     labelColor,
+    countryLabelFormat,
+    showAntarctica,
     pinList,
     pinColor
 }) {
-    // The preview never zooms in, so it never needs the detailed borders (which the preview build can't load).
+    // The preview never zooms in, so it never needs the detailed borders or the water names (which the preview build
+    // can't load).
     const zoom = zoomEnabled
         ? {
               showControls: zoomShowControls !== false,
               showCountryLabels: showCountryLabels !== false,
-              detailedGeometry: false
+              countryLabelFormat: countryLabelFormat || "long",
+              detailedGeometry: false,
+              showWater: false
           }
         : false;
     // pointer-events: none keeps the map's zoom, pan and wheel handlers from taking over Studio Pro's editor canvas.
@@ -51,7 +56,8 @@ export function preview({
         >
             <WorldMap
                 color={color || undefined}
-                theme={theme === "atlas" ? "atlas" : undefined}
+                theme={theme === "atlas" || theme === "atlasLight" ? theme : undefined}
+                showAntarctica={showAntarctica === true}
                 valueSuffix={valueSuffix}
                 size={sizeEnum}
                 data={sampleData}

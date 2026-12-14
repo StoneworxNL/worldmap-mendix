@@ -57,12 +57,22 @@ export function getProperties(values, defaultProperties, target) {
             "zoomShowControls",
             "showCountryLabels",
             "labelColor",
+            "countryLabelFormat",
+            "showWater",
+            "waterLabelColor",
             "detailedBorders",
-            "detailedBordersMinScale"
+            "detailedBordersMinScale",
+            // Pin options that only apply when zoomed.
+            "pinMinSize",
+            "pinCaptionMinScale",
+            "keepOverlappingPins"
         ]);
     } else {
         if (!values.showCountryLabels) {
-            hideProperties(defaultProperties, ["labelColor"]);
+            hideProperties(defaultProperties, ["labelColor", "countryLabelFormat"]);
+        }
+        if (!values.showWater) {
+            hideProperties(defaultProperties, ["waterLabelColor"]);
         }
         if (!values.detailedBorders) {
             hideProperties(defaultProperties, ["detailedBordersMinScale"]);
@@ -74,11 +84,28 @@ export function getProperties(values, defaultProperties, target) {
             "regionUrl",
             "regionCountries",
             "regionNameProperty",
-            "onRegionStatusChange"
+            "onRegionStatusChange",
+            "showRegionLabels",
+            "regionShortNameProperty",
+            "regionLabelFormat",
+            "regionLabelColor"
         ]);
+    } else if (!values.showRegionLabels) {
+        hideProperties(defaultProperties, ["regionShortNameProperty", "regionLabelFormat", "regionLabelColor"]);
     }
     if (!values.pinList) {
-        hideProperties(defaultProperties, ["pinLatitude", "pinLongitude", "pinCaption", "pinColor"]);
+        hideProperties(defaultProperties, [
+            "pinLatitude",
+            "pinLongitude",
+            "pinCaption",
+            "pinColor",
+            "pinItemColor",
+            "pinShape",
+            "pinTooltip",
+            "pinMinSize",
+            "pinCaptionMinScale",
+            "keepOverlappingPins"
+        ]);
     }
     return defaultProperties;
 }
@@ -113,7 +140,8 @@ export function check(values) {
     const maxScale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, values.zoomMaxScale ?? 8));
     for (const [key, caption, enabled] of [
         ["detailedBordersMinScale", "Detailed borders from zoom", values.zoomEnabled && values.detailedBorders],
-        ["regionMinScale", "Regions from zoom", values.zoomEnabled && values.regionsEnabled]
+        ["regionMinScale", "Regions from zoom", values.zoomEnabled && values.regionsEnabled],
+        ["pinCaptionMinScale", "Captions from zoom", values.zoomEnabled && values.pinList]
     ]) {
         const scale = values[key];
         if (enabled && scale != null && (scale < 1 || scale > maxScale)) {
@@ -121,6 +149,28 @@ export function check(values) {
                 property: key,
                 severity: "warning",
                 message: `${caption} must be between 1 and the maximum zoom (${maxScale}); the nearest of those is used.`
+            });
+        }
+    }
+    if (
+        values.zoomEnabled &&
+        values.pinList &&
+        values.pinMinSize != null &&
+        (values.pinMinSize < 10 || values.pinMinSize > 100)
+    ) {
+        errors.push({
+            property: "pinMinSize",
+            severity: "warning",
+            message: "Pin size zoomed out must be between 10 and 100 (%); the nearest of those is used."
+        });
+    }
+    if (values.regionsEnabled && values.showRegionLabels && values.regionLabelFormat === "short") {
+        if (!values.regionShortNameProperty?.trim()) {
+            errors.push({
+                property: "regionShortNameProperty",
+                severity: "warning",
+                message:
+                    "Region name format is Short, but there's no Region short name property, so region names are shown in full."
             });
         }
     }
